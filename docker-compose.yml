@@ -1,0 +1,21 @@
+services:
+  gas-price-watchdog:
+    build: .
+    container_name: gas-price-watchdog
+    restart: unless-stopped
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?set TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      POLL_INTERVAL_MINUTES: ${POLL_INTERVAL_MINUTES:-30}
+      TELEGRAM_POLL_TIMEOUT_SECONDS: ${TELEGRAM_POLL_TIMEOUT_SECONDS:-25}
+      ALERTS_ENABLED: ${ALERTS_ENABLED:-true}
+      STARTUP_NOTIFICATION: ${STARTUP_NOTIFICATION:-false}
+      STATE_FILE: /data/state.json
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    user: "65534:65534"
