@@ -171,7 +171,10 @@ class FuelApiClient:
     def request_json(self, path: str) -> Any:
         request = urllib.request.Request(
             url=f"{API_BASE}{path}",
-            headers={"User-Agent": "gas-price-watchdog/1.0"},
+            headers={
+                "User-Agent": "gas-price-watchdog/1.0",
+                "Connection": "close",
+            },
             method="GET",
         )
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -202,8 +205,7 @@ class GasPriceWatchdogBot:
 
         self.lock = threading.Lock()
         self.api = FuelApiClient()
-        self.provinces = self.api.fetch_provinces()
-        self.municipalities = self.api.fetch_municipalities()
+        self.provinces, self.municipalities = self.load_reference_data()
         self.province_names = {item["IDPovincia"]: item["Provincia"] for item in self.provinces}
         self.province_aliases = self.build_province_aliases(self.provinces)
         self.municipality_aliases = self.build_municipality_aliases(self.municipalities)
@@ -218,6 +220,14 @@ class GasPriceWatchdogBot:
 
         if self.configured_chat_id:
             self.authorized_chat_id = self.configured_chat_id
+
+    def load_reference_data(self) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+        while True:
+            try:
+                return self.api.fetch_provinces(), self.api.fetch_municipalities()
+            except Exception as exc:  # noqa: BLE001
+                log(f"Fuel API unavailable during startup: {exc}; retrying in 60s")
+                time.sleep(60)
 
     def build_province_aliases(self, provinces: list[dict[str, str]]) -> dict[str, str]:
         aliases = dict(PROVINCE_ALIASES)

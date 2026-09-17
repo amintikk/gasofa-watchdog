@@ -19,3 +19,8 @@ services:
     security_opt:
       - no-new-privileges:true
     user: "65534:65534"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
